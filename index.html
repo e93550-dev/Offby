@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>OffBy • Guess the year</title>
+<style>
+:root{color-scheme:light;--bg:#f5f4ee;--paper:white;--ink:#192621;--line:#dddeda;--muted:#606a65;--pop:#ccfa68}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111715;--paper:#1b2420;--ink:#f6f7ee;--line:#39423f;--muted:#b5beb8}}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font:16px system-ui;margin:auto;max-width:590px;padding:3vh 16px}header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}strong{font:bold italic 36px Arial;letter-spacing:-2px}i{display:inline-block;background:#94cc31;width:10px;height:10px;border-radius:50%}button{cursor:pointer;background:transparent;color:inherit;border:1px solid var(--line);border-radius:13px;font:600 15px system-ui;padding:12px 16px}button:hover{border-color:currentColor}nav{justify-content:center;margin:24px auto 15px}nav button{border-radius:40px}.on{background:var(--ink);color:var(--bg)}main{background:var(--paper);padding:clamp(18px,5vw,34px);border:1px solid var(--line);border-radius:24px;text-align:center;box-shadow:0 8px 28px #14291208}small,footer{font:600 12px monospace;color:var(--muted);letter-spacing:1px}h1{font-size:clamp(23px,5vw,30px);line-height:1.18;letter-spacing:-.9px;margin:14px auto 24px;max-width:420px}h2{margin:0;font:bold clamp(48px,12vw,74px) Arial;letter-spacing:-3px;font-variant-numeric:tabular-nums}hr{border:none;border-top:1px solid var(--line);margin:18px 0}input{width:100%;accent-color:#79ae22;cursor:pointer;height:30px;margin:10px 0 0}.go{width:100%;background:var(--pop);color:#172413;padding:16px;border:0;margin-top:22px;font-size:17px}.go:hover{filter:brightness(.94)}footer{text-align:center;margin:20px 0;line-height:2}p{color:var(--muted)}article{animation:rise .25s ease-out}@keyframes rise{from{transform:translateY(6px);opacity:.3}}.row{padding:12px 0;border-top:1px solid var(--line);text-align:left;font-size:14px}.row b{white-space:nowrap}summary{cursor:pointer}
+</style>
+<header><strong>OffBy<i></i></strong><small>GUESS THE YEAR</small></header>
+<nav><button id=daily onclick="mode(0)">Daily five</button><button id=practice onclick="mode(1)">Practice</button></nav>
+<main id=board></main><footer id=stats></footer>
+<details><summary>How to play</summary><p>Drag the slider or tap − and + to pick a year. Each exact guess earns 1,000 points. Lose 50 points per year off, down to zero. Play five rounds for a perfect 5,000. The daily set changes at midnight UTC. Practice as often as you like.</p></details>
+<script>
+const events=[
+[1995,'Toy Story opens in US theaters'],[1969,'Humans first walk on the Moon'],[2007,'Apple releases the first iPhone'],[1989,'The Berlin Wall opens'],[1912,'The Titanic sinks'],
+[2005,'The first video is uploaded to YouTube'],[1953,'Hillary and Norgay reach the summit of Everest'],[1930,'Uruguay hosts the first FIFA World Cup'],[1977,'The original Star Wars hits theaters'],[1928,'Alexander Fleming discovers penicillin'],
+[2016,'Pokémon GO launches'],[1998,'Google is founded'],[1957,'Sputnik 1 enters orbit'],[1945,'World War II ends'],[1903,'The Wright brothers fly at Kitty Hawk'],
+[1980,'Pac-Man debuts in Japan'],[2001,'Wikipedia launches'],[1961,'Yuri Gagarin becomes the first human in space'],[1994,'The first PlayStation launches in Japan'],[2012,'Curiosity lands on Mars'],
+[1975,'Microsoft is founded'],[1937,'The Golden Gate Bridge opens'],[1985,'Back to the Future opens in US theaters'],[2004,'Facebook launches at Harvard'],[1955,'Disneyland opens in California'],
+[1997,'The first Harry Potter book is published in the UK'],[2010,'Instagram launches'],[1920,'The first modern Olympic Games after World War I begin in Antwerp'],[1963,'Martin Luther King Jr. delivers “I Have a Dream”'],[1986,'The Chernobyl nuclear disaster occurs'],
+[2008,'Beijing hosts the Summer Olympics'],[1972,'Atari releases Pong'],[1990,'Germany reunifies'],[2019,'The first image of a black hole is unveiled'],[1939,'World War II begins in Europe'],
+[1982,'Michael Jackson releases Thriller'],[2006,'Nintendo launches the Wii'],[1959,'Alaska becomes a US state'],[2014,'Germany wins the World Cup in Brazil'],[1971,'The first Starbucks opens in Seattle']]
+const el=id=>document.getElementById(id),board=el('board'),today=Math.floor(Date.now()/86400000)
+let db={}
+try{db=JSON.parse(localStorage.offby1||'{}')}catch{}
+function fresh(seed){
+ let pool=events.slice(),q=[]
+ while(q.length<5){seed=(Math.imul(seed,1664525)+1013904223)>>>0;q.push(pool.splice(Math.floor(seed/4294967296*pool.length),1)[0])}
+ return {q,a:[],guess:1963}
+}
+let day=db.date===today?db.day:fresh(Math.imul(today,2654435761)),free,s,m
+function mode(n){m=n;if(n&&!free)free=fresh(Date.now());s=n?free:day;render()}
+function score(i){return Math.max(0,1000-50*Math.abs(s.a[i]-s.q[i][0]))}
+function total(){return s.a.reduce((v,_,i)=>v+score(i),0)}
+function pick(y){s.guess=Math.max(1900,Math.min(2025,+y));el('year').textContent=el('slide').value=s.guess}
+function submitYear(){
+ if(s.reveal||s.done)return
+ s.a.push(s.guess);s.reveal=true
+ if(s.a.length===5){
+ db.best=Math.max(db.best||0,total())
+ if(!m&&db.last!==today){db.streak=db.last===today-1?db.streak+1:1;db.last=today}
+ }
+ save();render()
+}
+function save(){db.date=today;db.day=day;try{localStorage.offby1=JSON.stringify(db)}catch{}}
+function next(){s.reveal=false;s.done=s.a.length===5;s.guess=1963;save();render()}
+function result(){return 'OffBy • '+(m?'Practice':new Date(today*86400000).toISOString().slice(0,10))+' • '+total()+'/5000 '+s.a.map((_,i)=>score(i)===1000?'🟩':score(i)>=750?'🟨':score(i)>=500?'🟧':'🟥').join('')}
+async function share(){try{await navigator.clipboard.writeText(result());el('copy').textContent='Copied!'}catch{el('copy').textContent=result()}}
+function render(){
+ el('daily').className=m?'':'on';el('practice').className=m?'on':''
+ el('stats').textContent='DAILY STREAK '+(db.last>=today-1?db.streak:0)+'  •  BEST '+(db.best||0)
+ if(s.done){
+ board.innerHTML='<article><small>FINAL SCORE / 5,000</small><h2>'+total()+'</h2><p>'+result().split(' ').pop()+'</p>'+s.q.map(([y,t],i)=>'<section class=row><span>'+t+'<br>Guessed '+s.a[i]+' · Actual '+y+'</span><b>+'+score(i)+'</b></section>').join('')+'<button id=copy onclick="share()">Copy result</button><button class=go onclick="free=null;mode(1)">Play another practice set →</button></article>';return}
+ let i=s.a.length-(s.reveal?1:0),[y,t]=s.q[i],diff=Math.abs(s.guess-y)
+ board.innerHTML='<section><small>ROUND 0'+(i+1)+' / 05</small><b>'+total()+' pts</b></section><hr><article><small>WHAT YEAR?</small><h1>'+t+'</h1>'+(s.reveal?
+ '<h2>'+y+'</h2><p>You guessed '+s.guess+' · '+(diff?diff+' year'+(diff===1?'':'s')+' off':'Exactly right!')+'</p><b>+'+score(i)+' points</b><button class=go onclick="next()">'+(i===4?'See results':'Next event')+' →</button>':
+ '<section><button aria-label="Previous year" onclick="pick(s.guess-1)">−</button><h2 id=year>'+s.guess+'</h2><button aria-label="Next year" onclick="pick(s.guess+1)">+</button></section><input aria-label="Year" id=slide type=range min=1900 max=2025 value='+s.guess+' oninput="pick(this.value)"><section><small>1900</small><small>2025</small></section><button class=go onclick="submitYear()">Lock in year →</button>')+'</article>'
+}
+mode(0)
+</script></html>
